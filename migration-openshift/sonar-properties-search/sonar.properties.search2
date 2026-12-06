@@ -1,0 +1,62 @@
+# =====================================================================
+# SonarQube Server Data Center 2026.5 - Noeud SEARCH 2 / 3
+# Fichier : <SONARQUBE_HOME>/conf/sonar.properties
+# Source : https://docs.sonarsource.com/sonarqube-server/server-installation/data-center-edition/from-zip-file
+#          https://docs.sonarsource.com/sonarqube-server/server-installation/system-properties/dce-specific
+# A remplacer : IP_SEARCH1, IP_SEARCH2, IP_SEARCH3 (adresses des 3 noeuds search)
+# Aucun parametre sonar.jdbc.* : les noeuds search n'accedent pas a la base Oracle.
+# =====================================================================
+
+# --- Cluster (tous les noeuds) ---------------------------------------
+sonar.cluster.enabled=true
+sonar.cluster.node.type=search
+# Meme valeur sur les 5 noeuds ; obligatoire si plusieurs clusters sur le meme reseau
+sonar.cluster.name=sonarqube-dce
+# Nom unique par noeud (utilise par Elasticsearch)
+sonar.cluster.node.name=sonarqube-search-2
+
+# --- Flux noeuds app -> ce noeud search (HTTP Elasticsearch, port 9001) ----
+# Doit etre joignable depuis les 2 noeuds app
+sonar.cluster.node.search.host=IP_SEARCH2
+sonar.cluster.node.search.port=9001
+
+# --- Flux search <-> search (cluster Elasticsearch interne, port 9002) -----
+sonar.cluster.node.es.host=IP_SEARCH2
+sonar.cluster.node.es.port=9002
+# Identique sur les 3 noeuds search
+sonar.cluster.es.hosts=IP_SEARCH1:9002,IP_SEARCH2:9002,IP_SEARCH3:9002
+
+# Optionnel : delai d'election du noeud primaire Elasticsearch
+#sonar.search.initialStateTimeout=5m
+
+# --- Stockage et logs -------------------------------------------------
+# Disque local rapide (SSD) recommande pour les index Elasticsearch
+sonar.path.data=/var/sonarqube/data
+sonar.path.logs=/var/sonarqube/logs
+sonar.path.temp=/var/sonarqube/temp
+
+# --- Memoire Elasticsearch -------------------------------------------
+# Reference Sonar 2026.5 (exemple valide, presente comme un minimum) :
+# noeud search = 8 vCPU, 32 Go RAM, dont 16 Go alloues a Elasticsearch.
+# https://docs.sonarsource.com/sonarqube-server/server-installation/data-center-edition/installation-requirements
+# Syntaxe de la propriete a verifier dans la liste des proprietes communes.
+#sonar.search.javaOpts=-Xms16g -Xmx16g -XX:+HeapDumpOnOutOfMemoryError
+
+# Prerequis OS (hors de ce fichier, voir pre-installation Linux 2026.5) :
+# vm.max_map_count>=524288, fs.file-max>=131072, nofile>=131072, nproc>=8192,
+# seccomp active, disque local SSD (pas de NFS/SMB/NAS), 10 % d'espace libre.
+
+# --- Securite Elasticsearch (recommande) ------------------------------
+# Mot de passe de l'utilisateur interne "elastic" :
+# MEME valeur sur les 5 noeuds (2 app + 3 search)
+#sonar.cluster.search.password=<MOT_DE_PASSE_ES>
+
+# TLS entre noeuds search (PKCS#12, lisible par Java 21/25)
+#sonar.cluster.es.ssl.keystore=/etc/sonarqube/es/search2-keystore.p12
+#sonar.cluster.es.ssl.keystorePassword=<MDP_KEYSTORE>
+#sonar.cluster.es.ssl.truststore=/etc/sonarqube/es/truststore.p12
+#sonar.cluster.es.ssl.truststorePassword=<MDP_TRUSTSTORE>
+
+# TLS sur le flux HTTP app -> search (a activer sur TOUS les noeuds)
+#sonar.cluster.es.http.ssl.keystore=/etc/sonarqube/es/search2-http-keystore.p12
+#sonar.cluster.es.http.ssl.keystorePassword=<MDP_HTTP_KEYSTORE>
